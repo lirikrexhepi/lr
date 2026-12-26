@@ -154,7 +154,7 @@ export const PROJECTS: Project[] = [
     subtitle: 'WebGL2 & React',
     year: '2026',
     role: 'Author, Graphics & Motion',
-    cardBg: '#2e6da4',
+    cardBg: '#e8edf2',
     summary:
       'Apple-grade Liquid Glass rebuilt for the web with an instanced WebGL2 refraction renderer, spring engine, and React components.',
     metrics: [

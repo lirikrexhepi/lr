@@ -31,7 +31,7 @@ export function App() {
     triggerEl: HTMLElement | null
   }>({ project: null, triggerEl: null })
   const [glassAltPhoto, setGlassAltPhoto] = useState(false)
-  const [glassMode, setGlassMode] = useState<LensMode>('regular')
+  const [glassMode, setGlassMode] = useState<LensMode>('clear')
   const [copied, setCopied] = useState(false)
   const [localTime, setLocalTime] = useState(formatLocalTime)
 
@@ -56,54 +56,27 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    const root = document.documentElement
-
-    const updateNight = () => {
-      const maxScroll = Math.max(0, root.scrollHeight - window.innerHeight)
-      const remaining = Math.max(0, maxScroll - window.scrollY)
-      const fadeZone = Math.min(260, Math.max(150, Math.round(maxScroll * 0.45)))
-      const raw = maxScroll > 40 ? Math.max(0, Math.min(1, 1 - remaining / fadeZone)) : 0
-      const night = Math.pow(raw, 2.2)
-      root.style.setProperty('--night', night.toFixed(4))
-      if (night > 0.48) {
-        root.dataset.night = 'true'
-      } else {
-        delete root.dataset.night
-      }
-    }
-
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (prefersReduced) return
+
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+      wheelMultiplier: 0.92,
+    })
+    lenisRef.current = lenis
+
     let rafId = 0
-    let lenis: Lenis | null = null
-
-    if (!prefersReduced) {
-      lenis = new Lenis({
-        lerp: 0.085,
-        smoothWheel: true,
-        wheelMultiplier: 0.92,
-      })
-      lenisRef.current = lenis
-      lenis.on('scroll', updateNight)
-
-      const tick = (time: number) => {
-        lenis?.raf(time)
-        rafId = window.requestAnimationFrame(tick)
-      }
+    const tick = (time: number) => {
+      lenis.raf(time)
       rafId = window.requestAnimationFrame(tick)
     }
-
-    updateNight()
-    window.addEventListener('scroll', updateNight, { passive: true })
-    window.addEventListener('resize', updateNight)
+    rafId = window.requestAnimationFrame(tick)
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId)
-      window.removeEventListener('scroll', updateNight)
-      window.removeEventListener('resize', updateNight)
-      lenis?.destroy()
+      lenis.destroy()
       lenisRef.current = null
-      root.style.removeProperty('--night')
-      delete root.dataset.night
     }
   }, [])
 
@@ -221,8 +194,6 @@ export function App() {
           onRegisterCardMap={registerCardMap}
           onOpenProject={handleOpenProject}
         />
-
-        <div className="footer-night-wash" aria-hidden="true" />
 
         <footer className="contact-section" aria-label="Contact and links">
           <div className="contact-group">

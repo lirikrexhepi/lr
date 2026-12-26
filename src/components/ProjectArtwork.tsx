@@ -53,7 +53,7 @@ export function ProjectArtwork({ id, variant = 'card' }: ProjectArtworkProps) {
             style={frameStyle}
           >
             <img
-              src={asset('assets/orchestrator-home.png')}
+              src={asset('assets/orchestrator-home.webp')}
               alt="Orchestrator home screen"
               decoding="async"
               draggable={false}
@@ -83,7 +83,7 @@ export function ProjectArtwork({ id, variant = 'card' }: ProjectArtworkProps) {
             style={frameStyle}
           >
             <img
-              src={asset('assets/falacy-app.png')}
+              src={asset('assets/falacy-app.webp')}
               alt="Falacy visual inspiration workspace"
               decoding="async"
               draggable={false}

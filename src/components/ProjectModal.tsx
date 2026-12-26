@@ -37,6 +37,11 @@ interface ProjectModalProps {
   onNext: () => void
 }
 
+interface Size {
+  w: number
+  h: number
+}
+
 function measure(el: HTMLElement | null): Rect | null {
   if (!el || !el.isConnected) return null
   const r = el.getBoundingClientRect()
@@ -44,14 +49,29 @@ function measure(el: HTMLElement | null): Rect | null {
   return { x: r.left, y: r.top, w: r.width, h: r.height }
 }
 
-function computeTarget(targetW: number, bodyHeight: number, artHeight: number): Rect {
+function measureFrame(el: HTMLElement | null): Size | null {
+  const frame = el?.querySelector('.shot-frame') as HTMLElement | null
+  if (!frame || !frame.isConnected) return null
+  const r = frame.getBoundingClientRect()
+  if (r.width < 4 || r.height < 4) return null
+  return { w: r.width, h: r.height }
+}
+
+function computeTarget(
+  targetW: number,
+  bodyHeight: number,
+  artHeight: number,
+  topSafe: number,
+  bottomSafe: number,
+): Rect {
   const vw = window.innerWidth
   const vh = window.innerHeight
+  const maxModalH = vh - topSafe - bottomSafe
   const w = Math.round(targetW)
-  const h = Math.round(Math.min(artHeight + bodyHeight, vh - 160))
+  const h = Math.round(Math.min(artHeight + bodyHeight, maxModalH))
   return {
     x: Math.round((vw - w) / 2),
-    y: Math.round(Math.max(92, (vh - 58 - h) / 2)),
+    y: Math.round(topSafe + Math.max(0, (maxModalH - h) / 2)),
     w,
     h,
   }
@@ -81,8 +101,11 @@ export function ProjectModal({
   const stateRef = useRef({
     open: false,
     from: { x: 0, y: 0, w: 420, h: 460 } as Rect,
-    to: { x: 0, y: 0, w: 820, h: 620 } as Rect,
-    artTarget: 420,
+    to: { x: 0, y: 0, w: 760, h: 600 } as Rect,
+    fromFrame: { w: 356, h: 222.5 } as Size,
+    toFrame: { w: 712, h: 362 } as Size,
+    termScale: 0.72,
+    artTarget: 410,
     p: new Spring(0, 0.36, 0.9),
     x: new Spring(0, 0.36, 0.89),
     y: new Spring(0, 0.36, 0.89),
@@ -118,6 +141,17 @@ export function ProjectModal({
     art.style.height = `${Math.max(artH, Math.min(curH, s.artTarget)).toFixed(2)}px`
     art.style.borderBottomColor = `rgba(239, 239, 239, ${smooth(0.45, 0.92, p).toFixed(3)})`
 
+    const frame = art.querySelector('.shot-frame') as HTMLElement | null
+    if (frame) {
+      if (frozen?.id === 'jira-lite') {
+        const sc = lerp(s.termScale, 1, p)
+        frame.style.transform = sc > 0.999 ? 'none' : `scale(${sc.toFixed(4)})`
+      } else {
+        frame.style.width = `${lerp(s.fromFrame.w, s.toFrame.w, p).toFixed(2)}px`
+        frame.style.height = `${lerp(s.fromFrame.h, s.toFrame.h, p).toFixed(2)}px`
+      }
+    }
+
     const bodyAlpha = s.open ? smooth(0.28, 0.86, p) : smooth(0.38, 0.92, p)
     const bodyLift = lerp(12, 0, smooth(0.22, 0.92, p))
     body.style.opacity = bodyAlpha.toFixed(3)
@@ -127,7 +161,7 @@ export function ProjectModal({
       wrap.style.visibility = 'visible'
       wrap.style.left = '0px'
       wrap.style.top = '0px'
-      wrap.style.transform = `translate3d(${(s.x.value + curW / 2 - 22).toFixed(2)}px, ${(s.y.value + curH + 16).toFixed(2)}px, 0) scale(${lerp(0.78, 1, smooth(0.25, 0.9, p)).toFixed(3)})`
+      wrap.style.transform = `translate3d(${(s.x.value + curW / 2 - 22).toFixed(2)}px, ${(s.y.value + curH + 18).toFixed(2)}px, 0) scale(${lerp(0.78, 1, smooth(0.25, 0.9, p)).toFixed(3)})`
       wrap.style.opacity = (s.open ? smooth(0.35, 0.95, p) : smooth(0.45, 0.95, p)).toFixed(3)
     }
   }
@@ -158,6 +192,16 @@ export function ProjectModal({
     art.style.height = `${Math.round(s.artTarget)}px`
     art.style.borderBottomColor = 'rgba(239, 239, 239, 1)'
 
+    const frame = art.querySelector('.shot-frame') as HTMLElement | null
+    if (frame) {
+      if (frozen?.id === 'jira-lite') {
+        frame.style.transform = 'none'
+      } else {
+        frame.style.width = `${Math.round(s.toFrame.w)}px`
+        frame.style.height = `${Math.round(s.toFrame.h)}px`
+      }
+    }
+
     body.style.opacity = '1'
     body.style.transform = 'none'
     body.style.willChange = 'auto'
@@ -165,7 +209,7 @@ export function ProjectModal({
     if (wrap) {
       wrap.style.visibility = 'visible'
       wrap.style.left = `${Math.round(rx + rw / 2 - 22)}px`
-      wrap.style.top = `${Math.round(ry + rh + 16)}px`
+      wrap.style.top = `${Math.round(ry + rh + 18)}px`
       wrap.style.transform = 'none'
       wrap.style.opacity = '1'
       wrap.style.willChange = 'auto'
@@ -241,19 +285,38 @@ export function ProjectModal({
     const s = stateRef.current
     const vw = window.innerWidth
     const vh = window.innerHeight
-    const targetW = Math.round(vw < 768 ? vw - 24 : Math.min(820, vw - 48))
-    const artTarget =
-      vw < 768 ? 236 : Math.round((targetW - 48) * (10 / 16)) + 48
+    const mobile = vw < 768
+    const topSafe = mobile ? 86 : 124
+    const bottomSafe = mobile ? 86 : 106
+    const maxModalH = vh - topSafe - bottomSafe
+    const inset = mobile ? 14 : 24
+    const targetW = Math.round(mobile ? vw - 24 : Math.min(760, vw - 64))
+    const idealArtH = mobile
+      ? 228
+      : Math.min(410, Math.round((targetW - inset * 2) * (10 / 16)) + inset * 2)
 
     // Lock body width BEFORE measuring scrollHeight so text never reflows mid-morph.
     bodyRef.current.style.width = `${targetW}px`
     const measuredBodyH = bodyRef.current.scrollHeight || 200
     const clampedArt = Math.round(
-      Math.min(artTarget, Math.max(200, vh - 160 - measuredBodyH)),
+      Math.min(idealArtH, Math.max(196, maxModalH - measuredBodyH)),
     )
     s.artTarget = clampedArt
-    const target = computeTarget(targetW, measuredBodyH, clampedArt)
+    const target = computeTarget(targetW, measuredBodyH, clampedArt, topSafe, bottomSafe)
     s.to = target
+
+    const fallbackFrame: Size = mobile ? { w: 272, h: 170 } : { w: 356, h: 222.5 }
+    s.toFrame = {
+      w: Math.max(120, targetW - inset * 2),
+      h: Math.max(100, clampedArt - inset * 2),
+    }
+
+    if (frozen.id === 'jira-lite') {
+      const modalTerm = artRef.current?.querySelector('.shot-frame-modal-term') as HTMLElement | null
+      const modalTermW = modalTerm?.offsetWidth || Math.min(500, targetW - inset * 2)
+      const cardTermW = measureFrame(triggerEl)?.w ?? (mobile ? 278 : 336)
+      s.termScale = clamp(cardTermW / Math.max(modalTermW, 1), 0.5, 1)
+    }
 
     if (open) {
       const origin = measure(triggerEl) ?? {
@@ -265,6 +328,7 @@ export function ProjectModal({
       const wasClosed = !s.open && s.p.value < 0.01
       s.open = true
       s.from = origin
+      s.fromFrame = measureFrame(triggerEl) ?? fallbackFrame
 
       if (motion.reduced) {
         s.p.snap(1)
@@ -301,6 +365,12 @@ export function ProjectModal({
         h: target.h * 0.84,
       }
       s.from = back
+      s.fromFrame = measureFrame(triggerEl) ?? fallbackFrame
+      if (frozen.id === 'jira-lite') {
+        const modalTerm = artRef.current?.querySelector('.shot-frame-modal-term') as HTMLElement | null
+        const modalTermW = modalTerm?.offsetWidth || Math.min(500, targetW - inset * 2)
+        s.termScale = clamp(s.fromFrame.w / Math.max(modalTermW, 1), 0.5, 1)
+      }
 
       if (motion.reduced) {
         s.p.snap(0)
@@ -311,7 +381,7 @@ export function ProjectModal({
       }
 
       restoreMotionLayer()
-      s.p.tune(0.28, 0.96).to(0)
+      s.p.tune(0.3, 0.94).to(0)
       s.x.tune(0.3, 0.94).to(back.x)
       s.y.tune(0.3, 0.94).to(back.y)
       s.w.tune(0.3, 0.94).to(back.w)

@@ -84,7 +84,7 @@ export function AboutModal({ open, triggerRef, onClose }: AboutModalProps) {
       wrap.style.visibility = 'visible'
       wrap.style.left = '0px'
       wrap.style.top = '0px'
-      wrap.style.transform = `translate3d(${(s.x.value + curW / 2 - 22).toFixed(2)}px, ${(s.y.value + curH + 14).toFixed(2)}px, 0) scale(${lerp(0.78, 1, smooth(0.25, 0.9, p)).toFixed(3)})`
+      wrap.style.transform = `translate3d(${(s.x.value + curW / 2 - 22).toFixed(2)}px, ${(s.y.value + curH + 18).toFixed(2)}px, 0) scale(${lerp(0.78, 1, smooth(0.25, 0.9, p)).toFixed(3)})`
       wrap.style.opacity = (s.open ? smooth(0.35, 0.95, p) : smooth(0.45, 0.95, p)).toFixed(3)
     }
   }
@@ -119,7 +119,7 @@ export function AboutModal({ open, triggerRef, onClose }: AboutModalProps) {
     if (wrap) {
       wrap.style.visibility = 'visible'
       wrap.style.left = `${Math.round(rx + rw / 2 - 22)}px`
-      wrap.style.top = `${Math.round(ry + rh + 14)}px`
+      wrap.style.top = `${Math.round(ry + rh + 18)}px`
       wrap.style.transform = 'none'
       wrap.style.opacity = '1'
       wrap.style.willChange = 'auto'
@@ -192,14 +192,18 @@ export function AboutModal({ open, triggerRef, onClose }: AboutModalProps) {
     const s = stateRef.current
     const vw = window.innerWidth
     const vh = window.innerHeight
+    const mobile = vw < 768
+    const topSafe = mobile ? 84 : 120
+    const bottomSafe = mobile ? 84 : 104
+    const maxH = vh - topSafe - bottomSafe
     const w = Math.round(Math.min(468, vw - 28))
 
     bodyRef.current.style.width = `${w}px`
     const naturalH = bodyRef.current.scrollHeight || 620
-    const h = Math.round(Math.min(naturalH, vh - 166))
+    const h = Math.round(Math.min(naturalH, maxH))
     const target: Rect = {
       x: Math.round((vw - w) / 2),
-      y: Math.round(Math.max(96, (vh - 58 - h) / 2)),
+      y: Math.round(topSafe + Math.max(0, (maxH - h) / 2)),
       w,
       h,
     }

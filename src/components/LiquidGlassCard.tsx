@@ -1,4 +1,4 @@
-import { type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, type MouseEvent, type PointerEvent } from 'react'
 import {
   Glass,
   GlassProvider,
@@ -30,16 +30,16 @@ const TONES: Record<LensMode, Tone> = {
     shadowY: 10,
   },
   clear: {
-    blur: 3,
-    amount: -50,
+    blur: 2.5,
+    amount: -48,
     height: 18,
-    black: 0.01,
-    white: 0.82,
-    chroma: 1.38,
-    dispersion: 0.34,
-    rim: 0.7,
-    spec: 0.88,
-    gloss: 0.3,
+    black: 0.008,
+    white: 0.62,
+    chroma: 1.4,
+    dispersion: 0.36,
+    rim: 0.78,
+    spec: 0.92,
+    gloss: 0.34,
     fringe: 0.14,
     shadow: 0.26,
     shadowRadius: 26,
@@ -80,9 +80,18 @@ export function LiquidGlassCard({
   mode,
   onModeChange,
 }: LiquidGlassCardProps) {
-  const photo = asset(
-    altPhoto ? 'assets/bg-dither-alpine.png' : 'assets/bg-dither-amalfi.png',
-  )
+  const amalfiSrc = asset('assets/bg-dither-amalfi.png')
+  const alpineSrc = asset('assets/bg-dither-alpine.png')
+  const photo = altPhoto ? alpineSrc : amalfiSrc
+
+  useEffect(() => {
+    for (const src of [amalfiSrc, alpineSrc]) {
+      const img = new Image()
+      img.decoding = 'async'
+      img.src = src
+      img.decode().catch(() => {})
+    }
+  }, [amalfiSrc, alpineSrc])
 
   const stop = (e: MouseEvent | PointerEvent) => {
     e.stopPropagation()
@@ -96,23 +105,27 @@ export function LiquidGlassCard({
         tone={TONES[mode]}
         data-mode={mode}
         data-interactive-stage="true"
-        data-gel="soft fixed"
         className="lg-card-dock"
         onPointerDown={stop}
         onClick={stop}
       >
         <div className="lg-card-dock-row">
-          <div className="lg-card-dock-meta">
+          <button
+            type="button"
+            className="lg-card-dock-meta"
+            onClick={() => onAltPhotoChange(!altPhoto)}
+            aria-label="Toggle glass backdrop photo"
+          >
             <span className="lg-card-dock-label">
               {altPhoto ? 'Alpine' : 'Amalfi'}
             </span>
             <span className="lg-card-dock-sub">WebGL2 refraction</span>
-          </div>
+          </button>
           <GlassSwitch
             checked={altPhoto}
             onChange={onAltPhotoChange}
-            width={52}
-            height={26}
+            width={60}
+            height={28}
             aria-label="Swap glass backdrop photo"
             className="lg-card-switch"
           />
@@ -145,12 +158,22 @@ export function LiquidGlassCard({
     return (
       <div className="lg-card-stage lg-card-stage-static" data-mode={mode}>
         <img
-          src={photo}
+          src={amalfiSrc}
           alt=""
           aria-hidden="true"
           decoding="async"
           draggable={false}
-          className="shot-backdrop-img"
+          className="shot-backdrop-img lg-backdrop-layer"
+          data-active={!altPhoto}
+        />
+        <img
+          src={alpineSrc}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          draggable={false}
+          className="shot-backdrop-img lg-backdrop-layer"
+          data-active={altPhoto}
         />
         {controls}
       </div>
@@ -158,7 +181,7 @@ export function LiquidGlassCard({
   }
 
   return (
-    <div className="lg-card-stage">
+    <div className="lg-card-stage lg-card-stage-live">
       <GlassProvider
         dark={false}
         backdrop={{ image: photo, color: BACKDROP_COLOR, strength: 0.98 }}
