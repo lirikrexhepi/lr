@@ -1,9 +1,10 @@
-name: Deploy to GitHub Pages
+﻿name: Deploy to GitHub Pages
 
+# Switched to manual dispatch because @lirikrexhepi/liquid-glass is installed
+# from a private repository. Build locally and push dist/ to gh-pages, or add
+# a LIQUID_GLASS_DEPLOY_KEY secret before re-enabling push deploys.
 on:
-  push:
-    branches:
-      - master
+  workflow_dispatch:
 
 jobs:
   deploy:
